@@ -1,0 +1,9 @@
+# 08 — Known Limitations
+
+1. **Single-Point Public Scan Origin:** Website Checker (`POST /api/scans`) executes HTTP, TLS, and internal link checks from the backend server's single network location and clock. CDN edge headers, caching, geo-routing, and latency vary by client region and `User-Agent`.
+2. **No Private Backend Visibility from URL Scans:** Public Website Checker scans only observe publicly returned HTTP responses, headers, TLS certificates, and HTML—private server logs, database queries, and authenticated internal routes require connecting an application via **Apps & APIs** (`x-api-key` telemetry or authenticated API endpoints).
+3. **Client-Side Rendered SPAs:** By default, HTML metadata checks inspect raw HTTP HTML (`parsed HTML`) and label SPA shells clearly. Deep post-hydration DOM checks require enabling optional headless rendering (`ENABLE_RENDERED_CHECKS=true`) with Playwright installed.
+4. **Outbound Email Delivery (`Nodemailer`):** Email alert notifications and password reset emails require valid SMTP credentials (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`) in `server/.env`. Without SMTP configured, notifications still appear in-app and password reset tokens are safely stored hashed without leaking in HTTP responses.
+5. **External AI & Provider API Credits:** Optional NVIDIA NIM verification (`NVIDIA_API_KEY`, `NVIDIA_PII_API_KEY`) and third-party API monitors depend on valid active API keys and upstream account credit/rate-limit quotas; if upstream services return HTTP `401`/`403`/`429`, DevPulse truthfully reports the exact HTTP status and JSON error reason rather than masking failures.
+6. **Automated Test Determinism:** Backend unit/integration tests use `mongodb-memory-server` and mock DNS/pinned sockets for deterministic offline execution (`NODE_ENV=test`), avoiding external network flakiness in CI.
+

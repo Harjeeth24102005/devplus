@@ -1,0 +1,182 @@
+{
+  "PLATFORMS": [
+    { "id": "nginx", "label": "Nginx" },
+    { "id": "apache", "label": "Apache" },
+    { "id": "express", "label": "Express (helmet)" },
+    { "id": "netlify", "label": "Netlify (_headers)" },
+    { "id": "vercel", "label": "Vercel (vercel.json)" },
+    { "id": "cloudflare", "label": "Cloudflare (Transform Rule)" }
+  ],
+  "RULES": {
+    "strict-transport-security": {
+      "friendlyName": "Forces HTTPS (HSTS)",
+      "technicalName": "Strict-Transport-Security",
+      "severity": "medium",
+      "tier": "required",
+      "whyItMatters": "Tells browsers to connect only over HTTPS so attackers on public Wi-Fi cannot downgrade visitors to unencrypted HTTP.",
+      "fix": "Add Strict-Transport-Security with max-age=31536000 on HTTPS responses once HTTPS works reliably.",
+      "cautionNote": "Note: includeSubDomains and preload affect every subdomain and are hard to undo. Start safely with max-age=31536000 only.",
+      "snippets": {
+        "nginx": "add_header Strict-Transport-Security \"max-age=31536000\" always;",
+        "apache": "Header always set Strict-Transport-Security \"max-age=31536000\"",
+        "express": "app.use(helmet.hsts({ maxAge: 31536000, includeSubDomains: false }));",
+        "netlify": "/*\n  Strict-Transport-Security: max-age=31536000",
+        "vercel": "{\n  \"headers\": [{\n    \"source\": \"/(.*)\",\n    \"headers\": [{ \"key\": \"Strict-Transport-Security\", \"value\": \"max-age=31536000\" }]\n  }]\n}",
+        "cloudflare": "Rules > Transform Rules > Modify Response Header:\nSet static header Strict-Transport-Security = max-age=31536000"
+      }
+    },
+    "x-content-type-options": {
+      "friendlyName": "Blocks content-type guessing (X-Content-Type-Options)",
+      "technicalName": "X-Content-Type-Options",
+      "severity": "low",
+      "tier": "required",
+      "whyItMatters": "Stops browsers from guessing file types and accidentally executing uploaded images or text as JavaScript.",
+      "fix": "Return X-Content-Type-Options: nosniff on all HTTP responses.",
+      "cautionNote": "Safe on standard sites as long as scripts and stylesheets are served with matching Content-Type headers.",
+      "snippets": {
+        "nginx": "add_header X-Content-Type-Options \"nosniff\" always;",
+        "apache": "Header always set X-Content-Type-Options \"nosniff\"",
+        "express": "app.use(helmet.noSniff());",
+        "netlify": "/*\n  X-Content-Type-Options: nosniff",
+        "vercel": "{\n  \"headers\": [{\n    \"source\": \"/(.*)\",\n    \"headers\": [{ \"key\": \"X-Content-Type-Options\", \"value\": \"nosniff\" }]\n  }]\n}",
+        "cloudflare": "Rules > Transform Rules > Modify Response Header:\nSet static header X-Content-Type-Options = nosniff"
+      }
+    },
+    "clickjacking-protection": {
+      "friendlyName": "Prevents your site being embedded in other sites (clickjacking protection)",
+      "technicalName": "X-Frame-Options / CSP frame-ancestors",
+      "severity": "medium",
+      "tier": "required",
+      "whyItMatters": "Stops malicious sites from hiding your pages inside an invisible frame to trick visitors into unintended clicks.",
+      "fix": "Set X-Frame-Options: SAMEORIGIN (or DENY), or use Content-Security-Policy frame-ancestors 'self'.",
+      "cautionNote": "If third-party partners embed your site in an iframe, list their exact https:// origins in CSP frame-ancestors instead of DENY.",
+      "snippets": {
+        "nginx": "add_header X-Frame-Options \"SAMEORIGIN\" always;",
+        "apache": "Header always set X-Frame-Options \"SAMEORIGIN\"",
+        "express": "app.use(helmet.frameguard({ action: 'sameorigin' }));",
+        "netlify": "/*\n  X-Frame-Options: SAMEORIGIN",
+        "vercel": "{\n  \"headers\": [{\n    \"source\": \"/(.*)\",\n    \"headers\": [{ \"key\": \"X-Frame-Options\", \"value\": \"SAMEORIGIN\" }]\n  }]\n}",
+        "cloudflare": "Rules > Transform Rules > Modify Response Header:\nSet static header X-Frame-Options = SAMEORIGIN"
+      }
+    },
+    "content-security-policy": {
+      "friendlyName": "Controls which scripts and resources can run (CSP)",
+      "technicalName": "Content-Security-Policy",
+      "severity": "high",
+      "tier": "recommended",
+      "whyItMatters": "Reduces cross-site scripting impact by restricting where scripts, styles, images, and frames may load from.",
+      "fix": "Deploy Content-Security-Policy-Report-Only first, inspect violation reports, then switch to enforcing Content-Security-Policy.",
+      "cautionNote": "A wrong CSP can break your site. Always test first with Content-Security-Policy-Report-Only.",
+      "snippets": {
+        "nginx": "add_header Content-Security-Policy-Report-Only \"default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'\" always;",
+        "apache": "Header always set Content-Security-Policy-Report-Only \"default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'\"",
+        "express": "app.use(helmet.contentSecurityPolicy({\n  reportOnly: true,\n  directives: { defaultSrc: [\"'self'\"], objectSrc: [\"'none'\"], baseUri: [\"'self'\"], frameAncestors: [\"'self'\"] }\n}));",
+        "netlify": "/*\n  Content-Security-Policy-Report-Only: default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
+        "vercel": "{\n  \"headers\": [{\n    \"source\": \"/(.*)\",\n    \"headers\": [{ \"key\": \"Content-Security-Policy-Report-Only\", \"value\": \"default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'\" }]\n  }]\n}",
+        "cloudflare": "Rules > Transform Rules > Modify Response Header:\nSet static header Content-Security-Policy-Report-Only = default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+      }
+    },
+    "referrer-policy": {
+      "friendlyName": "Limits URL info shared with other sites (Referrer-Policy)",
+      "technicalName": "Referrer-Policy",
+      "severity": "low",
+      "tier": "recommended",
+      "whyItMatters": "Prevents full page paths and query tokens from leaking to third-party sites when visitors click outbound links.",
+      "fix": "Set Referrer-Policy to strict-origin-when-cross-origin (or no-referrer).",
+      "cautionNote": "strict-origin-when-cross-origin preserves origin analytics while stripping sensitive paths across origins.",
+      "snippets": {
+        "nginx": "add_header Referrer-Policy \"strict-origin-when-cross-origin\" always;",
+        "apache": "Header always set Referrer-Policy \"strict-origin-when-cross-origin\"",
+        "express": "app.use(helmet.referrerPolicy({ policy: 'strict-origin-when-cross-origin' }));",
+        "netlify": "/*\n  Referrer-Policy: strict-origin-when-cross-origin",
+        "vercel": "{\n  \"headers\": [{\n    \"source\": \"/(.*)\",\n    \"headers\": [{ \"key\": \"Referrer-Policy\", \"value\": \"strict-origin-when-cross-origin\" }]\n  }]\n}",
+        "cloudflare": "Rules > Transform Rules > Modify Response Header:\nSet static header Referrer-Policy = strict-origin-when-cross-origin"
+      }
+    },
+    "permissions-policy": {
+      "friendlyName": "Restricts camera, microphone, and browser APIs (Permissions-Policy)",
+      "technicalName": "Permissions-Policy",
+      "severity": "low",
+      "tier": "recommended",
+      "whyItMatters": "Explicitly disables powerful browser features like camera, microphone, and geolocation unless your site actually needs them.",
+      "fix": "Set Permissions-Policy to disable unused browser APIs, for example camera=(), microphone=(), geolocation=().",
+      "cautionNote": "Replace () with (self) for any API your pages intentionally call.",
+      "snippets": {
+        "nginx": "add_header Permissions-Policy \"camera=(), microphone=(), geolocation=()\" always;",
+        "apache": "Header always set Permissions-Policy \"camera=(), microphone=(), geolocation=()\"",
+        "express": "app.use((req, res, next) => {\n  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');\n  next();\n});",
+        "netlify": "/*\n  Permissions-Policy: camera=(), microphone=(), geolocation=()",
+        "vercel": "{\n  \"headers\": [{\n    \"source\": \"/(.*)\",\n    \"headers\": [{ \"key\": \"Permissions-Policy\", \"value\": \"camera=(), microphone=(), geolocation=()\" }]\n  }]\n}",
+        "cloudflare": "Rules > Transform Rules > Modify Response Header:\nSet static header Permissions-Policy = camera=(), microphone=(), geolocation=()"
+      }
+    },
+    "cross-origin-opener-policy": {
+      "friendlyName": "Isolates browser window from other tabs (COOP)",
+      "technicalName": "Cross-Origin-Opener-Policy",
+      "severity": "low",
+      "tier": "advanced",
+      "whyItMatters": "Optional advanced isolation preventing cross-origin popups from holding a direct window reference to your page.",
+      "fix": "Set Cross-Origin-Opener-Policy: same-origin-allow-popups (or same-origin) if popups/OAuth flows permit.",
+      "cautionNote": "Test OAuth/payment popups carefully before enabling same-origin.",
+      "snippets": {
+        "nginx": "add_header Cross-Origin-Opener-Policy \"same-origin-allow-popups\" always;",
+        "apache": "Header always set Cross-Origin-Opener-Policy \"same-origin-allow-popups\"",
+        "express": "app.use(helmet.crossOriginOpenerPolicy({ policy: 'same-origin-allow-popups' }));",
+        "netlify": "/*\n  Cross-Origin-Opener-Policy: same-origin-allow-popups",
+        "vercel": "{\n  \"headers\": [{\n    \"source\": \"/(.*)\",\n    \"headers\": [{ \"key\": \"Cross-Origin-Opener-Policy\", \"value\": \"same-origin-allow-popups\" }]\n  }]\n}",
+        "cloudflare": "Rules > Transform Rules > Modify Response Header:\nSet static header Cross-Origin-Opener-Policy = same-origin-allow-popups"
+      }
+    },
+    "cross-origin-embedder-policy": {
+      "friendlyName": "Requires permission for embedded cross-site files (COEP)",
+      "technicalName": "Cross-Origin-Embedder-Policy",
+      "severity": "low",
+      "tier": "advanced",
+      "whyItMatters": "Optional isolation required only for high-security cross-origin-isolated features like SharedArrayBuffer.",
+      "fix": "Set Cross-Origin-Embedder-Policy: credentialless only if all third-party assets support it.",
+      "cautionNote": "Enabling COEP can block third-party scripts and images that lack CORP/CORS headers.",
+      "snippets": {
+        "nginx": "add_header Cross-Origin-Embedder-Policy \"credentialless\" always;",
+        "apache": "Header always set Cross-Origin-Embedder-Policy \"credentialless\"",
+        "express": "app.use(helmet.crossOriginEmbedderPolicy({ policy: 'credentialless' }));",
+        "netlify": "/*\n  Cross-Origin-Embedder-Policy: credentialless",
+        "vercel": "{\n  \"headers\": [{\n    \"source\": \"/(.*)\",\n    \"headers\": [{ \"key\": \"Cross-Origin-Embedder-Policy\", \"value\": \"credentialless\" }]\n  }]\n}",
+        "cloudflare": "Rules > Transform Rules > Modify Response Header:\nSet static header Cross-Origin-Embedder-Policy = credentialless"
+      }
+    },
+    "cross-origin-resource-policy": {
+      "friendlyName": "Controls which sites can embed your assets (CORP)",
+      "technicalName": "Cross-Origin-Resource-Policy",
+      "severity": "low",
+      "tier": "advanced",
+      "whyItMatters": "Optional defense limiting other websites from hotlinking or reading your images, scripts, and API assets.",
+      "fix": "Set Cross-Origin-Resource-Policy: same-site (or same-origin) on private/first-party resources.",
+      "cautionNote": "Use cross-origin for intentionally public CDN assets.",
+      "snippets": {
+        "nginx": "add_header Cross-Origin-Resource-Policy \"same-site\" always;",
+        "apache": "Header always set Cross-Origin-Resource-Policy \"same-site\"",
+        "express": "app.use(helmet.crossOriginResourcePolicy({ policy: 'same-site' }));",
+        "netlify": "/*\n  Cross-Origin-Resource-Policy: same-site",
+        "vercel": "{\n  \"headers\": [{\n    \"source\": \"/(.*)\",\n    \"headers\": [{ \"key\": \"Cross-Origin-Resource-Policy\", \"value\": \"same-site\" }]\n  }]\n}",
+        "cloudflare": "Rules > Transform Rules > Modify Response Header:\nSet static header Cross-Origin-Resource-Policy = same-site"
+      }
+    },
+    "http_https_redirect": {
+      "friendlyName": "Redirects HTTP visitors to HTTPS automatically",
+      "technicalName": "HTTP -> HTTPS Redirect (301/308)",
+      "severity": "high",
+      "tier": "required",
+      "whyItMatters": "People typing your domain without https:// land on unencrypted HTTP unless the server redirects them cleanly to HTTPS.",
+      "fix": "Configure HTTP port 80 to return 301 or 308 Moved Permanently to https://.",
+      "cautionNote": "Make sure your HTTPS certificate is valid on port 443 before enforcing a permanent 301/308 redirect.",
+      "snippets": {
+        "nginx": "server {\n  listen 80;\n  server_name example.com www.example.com;\n  return 301 https://$host$request_uri;\n}",
+        "apache": "RewriteEngine On\nRewriteCond %{HTTPS} !=on\nRewriteRule ^/?(.*) https://%{SERVER_NAME}/$1 [R=301,L]",
+        "express": "app.use((req, res, next) => {\n  if (req.secure || req.headers['x-forwarded-proto'] === 'https') return next();\n  return res.redirect(301, `https://${req.headers.host}${req.originalUrl}`);\n});",
+        "netlify": "# Automatic on Netlify when HTTPS is enabled in Domain Management.",
+        "vercel": "# Automatic HTTPS redirect on Vercel custom domains.",
+        "cloudflare": "SSL/TLS > Edge Certificates > Enable 'Always Use HTTPS'."
+      }
+    }
+  }
+}

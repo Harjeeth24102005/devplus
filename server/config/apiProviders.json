@@ -1,0 +1,113 @@
+[
+  {
+    "id": "nvidia",
+    "label": "NVIDIA NIM",
+    "prefixes": ["nvapi-"],
+    "url": "https://integrate.api.nvidia.com/v1/models",
+    "method": "GET",
+    "authType": "bearer",
+    "authHeaderName": "Authorization",
+    "expectedStatus": 200,
+    "requireJson": true
+  },
+  {
+    "id": "groq",
+    "label": "Groq",
+    "prefixes": ["gsk_"],
+    "url": "https://api.groq.com/openai/v1/models",
+    "method": "GET",
+    "authType": "bearer",
+    "authHeaderName": "Authorization",
+    "expectedStatus": 200,
+    "requireJson": true
+  },
+  {
+    "id": "gemini",
+    "label": "Google Gemini",
+    "prefixes": ["AIza"],
+    "url": "https://generativelanguage.googleapis.com/v1beta/models",
+    "method": "GET",
+    "authType": "api_key",
+    "authHeaderName": "x-goog-api-key",
+    "expectedStatus": 200,
+    "requireJson": true
+  },
+  {
+    "id": "anthropic",
+    "label": "Anthropic Claude",
+    "prefixes": ["sk-ant-"],
+    "url": "https://api.anthropic.com/v1/models",
+    "method": "GET",
+    "authType": "api_key",
+    "authHeaderName": "x-api-key",
+    "extraHeaders": [{ "key": "anthropic-version", "value": "2023-06-01" }],
+    "expectedStatus": 200,
+    "requireJson": true
+  },
+  {
+    "id": "openai",
+    "label": "OpenAI",
+    "prefixes": ["sk-"],
+    "url": "https://api.openai.com/v1/models",
+    "method": "GET",
+    "authType": "bearer",
+    "authHeaderName": "Authorization",
+    "expectedStatus": 200,
+    "requireJson": true
+  },
+  {
+    "id": "github",
+    "label": "GitHub REST API",
+    "prefixes": ["ghp_", "github_pat_"],
+    "url": "https://api.github.com/user",
+    "method": "GET",
+    "authType": "bearer",
+    "authHeaderName": "Authorization",
+    "expectedStatus": 200,
+    "requireJson": true
+  },
+  {
+    "id": "xai",
+    "label": "xAI (Grok)",
+    "prefixes": ["xai-"],
+    "url": "https://api.x.ai/v1/models",
+    "method": "GET",
+    "authType": "bearer",
+    "authHeaderName": "Authorization",
+    "expectedStatus": 200,
+    "requireJson": true
+  },
+  {
+    "id": "openrouter",
+    "label": "OpenRouter",
+    "prefixes": ["sk-or-"],
+    "url": "https://openrouter.ai/api/v1/models",
+    "method": "GET",
+    "authType": "bearer",
+    "authHeaderName": "Authorization",
+    "expectedStatus": 200,
+    "requireJson": true
+  },
+  {
+    "id": "huggingface",
+    "label": "Hugging Face",
+    "prefixes": ["hf_"],
+    "url": "https://huggingface.co/api/whoami-v2",
+    "method": "GET",
+    "authType": "bearer",
+    "authHeaderName": "Authorization",
+    "expectedStatus": 200,
+    "requireJson": true
+  },
+  {
+    "id": "stripe",
+    "label": "Stripe API",
+    "prefixes": ["sk_live_", "sk_test_"],
+    "url": "https://api.stripe.com/v1/balance",
+    "method": "GET",
+    "authType": "bearer",
+    "authHeaderName": "Authorization",
+    "expectedStatus": 200,
+    "requireJson": true
+  }
+]

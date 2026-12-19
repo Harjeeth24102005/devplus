@@ -1,9 +1,15 @@
 # 08 — Known Limitations
 
-1. **Single-Point Public Scan Origin:** Website Checker (`POST /api/scans`) executes HTTP, TLS, and internal link checks from the backend server's single network location and clock. CDN edge headers, caching, geo-routing, and latency vary by client region and `User-Agent`.
-2. **No Private Backend Visibility from URL Scans:** Public Website Checker scans only observe publicly returned HTTP responses, headers, TLS certificates, and HTML—private server logs, database queries, and authenticated internal routes require connecting an application via **Apps & APIs** (`x-api-key` telemetry or authenticated API endpoints).
-3. **Client-Side Rendered SPAs:** By default, HTML metadata checks inspect raw HTTP HTML (`parsed HTML`) and label SPA shells clearly. Deep post-hydration DOM checks require enabling optional headless rendering (`ENABLE_RENDERED_CHECKS=true`) with Playwright installed.
-4. **Outbound Email Delivery (`Nodemailer`):** Email alert notifications and password reset emails require valid SMTP credentials (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`) in `server/.env`. Without SMTP configured, notifications still appear in-app and password reset tokens are safely stored hashed without leaking in HTTP responses.
-5. **External AI & Provider API Credits:** Optional NVIDIA NIM verification (`NVIDIA_API_KEY`, `NVIDIA_PII_API_KEY`) and third-party API monitors depend on valid active API keys and upstream account credit/rate-limit quotas; if upstream services return HTTP `401`/`403`/`429`, DevPulse truthfully reports the exact HTTP status and JSON error reason rather than masking failures.
-6. **Automated Test Determinism:** Backend unit/integration tests use `mongodb-memory-server` and mock DNS/pinned sockets for deterministic offline execution (`NODE_ENV=test`), avoiding external network flakiness in CI.
+Like any self-hosted monitoring platform, DevPulse has several practical limitations that users should keep in mind.
 
+First, every website scan and scheduled API check runs from the single server where the DevPulse backend is hosted. Because content delivery networks, caching layers, and geographic routing can serve different responses based on region or `User-Agent`, response times and security headers observed by DevPulse represent a single-point public check rather than global multi-region monitoring.
+
+Second, the public Website Checker can inspect only publicly reachable HTTP responses, TLS certificates, response headers, and HTML pages. It cannot inspect private backend application logs, internal database performance, or authenticated routes unless the developer connects their application using an API key and sends telemetry events to `POST /api/events`.
+
+Third, HTML and SEO checks in the Website Checker inspect the initial raw HTML returned by the web server by default. Websites built as client-side Single Page Applications render much of their content in the browser with JavaScript, so full rendered DOM inspection requires enabling optional Playwright rendering (`ENABLE_RENDERED_CHECKS=true`) in an environment with Chromium installed.
+
+Fourth, email notifications for incidents and password reset requests rely on Nodemailer and valid SMTP settings in `server/.env`. When SMTP credentials are not configured, DevPulse still records alert notifications inside the web dashboard and hashes reset tokens safely without exposing secrets in HTTP responses, though outbound emails are not delivered.
+
+Fifth, monitoring external paid or quota-limited APIs (such as xAI Grok or NVIDIA NIM) depends on valid API keys and remaining account credits on those external services. When an upstream provider returns an HTTP 401 or 403 error due to expired keys or exhausted team credits, DevPulse truthfully reports that failure in Event Logs and opens an incident rather than masking the error.
+
+Finally, when running locally without a persistent MongoDB Community installation, the project uses an embedded `mongodb-memory-server` instance for convenience. Data stored in that local memory instance lasts only while the database process stays running; for permanent storage in real usage or deployment, `MONGODB_URI` in `server/.env` should be pointed to MongoDB Atlas or a persistent MongoDB server.

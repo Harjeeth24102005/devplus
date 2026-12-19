@@ -1,39 +1,19 @@
 # 03 — System Architecture
 
-## High-Level Architecture
+DevPulse is organized as a modular MERN application with a clear separation between the React frontend in the client directory, the Express.js backend in the server directory, and the MongoDB database.
 
-DevPulse separates the React presentation layer (`client/`), the Express 5 REST & WebSocket API (`server/`), and MongoDB persistence (`server/config/db.js`).
+## Frontend Layer
 
-```text
-┌───────────────────────────────────────────────────────────────────────────┐
-│                    React 19 + Vite Client (Port 5173)                     │
-│  client/src/{assets, components, pages, services, hooks, context}         │
-│  Editorial UI (#F5F2EB / #18181B / #1D4ED8) · Recharts · Socket.IO Client │
-└───────────────────────────────┬───────────────────────────┬───────────────┘
-                                │ REST API (/api/*)         │ WebSocket (JWT)
-                                ▼                           ▼
-┌───────────────────────────────────────────────────────────────────────────┐
-│               Node.js + Express 5 Backend (Port 5000)                     │
-│                                                                           │
-│  server/app.js + server/server.js + server/config/db.js                   │
-│  ├── routes/ + middleware/   (JWT auth, x-api-key auth, rate limits)      │
-│  ├── controllers/            (REST handlers & Zod request validation)     │
-│  ├── models/                 (14 Mongoose schemas with compound indexes)  │
-│  └── utils/                  (Monitoring engine, website scanner,         │
-│                               SSRF guard, AES-256-GCM cryptoVault,        │
-│                               validateReport, pdfReportService,           │
-│                               node-cron schedulerJob, Socket.IO rooms)    │
-└───────────────────────────────┬───────────────────────────────────────────┘
-                                │ Mongoose 9 ODM
-                                ▼
-┌───────────────────────────────────────────────────────────────────────────┐
-│                        MongoDB (Atlas / Local)                            │
-└───────────────────────────────────────────────────────────────────────────┘
-```
+The frontend is a React 19 application bundled with Vite and styled with Tailwind CSS. It runs on port 5173 during development and presents a clean, high-contrast interface designed for readability. Axios handles all communication with the backend REST API and automatically attaches the signed-in user's JWT token to protected requests. Recharts renders dashboard and report graphs directly from backend API data, while Socket.IO Client keeps a live WebSocket connection open so new events, check results, and incidents appear on screen immediately without refreshing the browser.
 
-## Key Architectural Flows
+## Backend Layer
 
-1. **On-Demand Website Scanning:** `POST /api/scans` queues a job in `scanJobManager.js` (bounded concurrency, per-user rate limit) and streams progress over Server-Sent Events (`GET /api/scans/:id/events`). Results run through `validateReport.js` before persisting to `WebsiteScan`.
-2. **Scheduled URL & API Monitoring:** `monitoringController.js` resolves known API key prefixes via `server/config/apiProviders.json`, encrypts secrets via `cryptoVault.js`, and immediately runs `unifiedMonitorService.runCheck(...)`. Thereafter, `schedulerJob.js` polls due non-paused targets every minute via `node-cron`.
-3. **Failure, Incident & Recovery Lifecycle:** Unexpected HTTP statuses (`4xx`/`5xx`), invalid JSON assertions, expired/invalid TLS certificates, or connection failures mark checks `Critical`, increment `consecutiveFailures`, open/update `Incident` + `IncidentActivity`, trigger `alertService`, emit live Socket.IO notifications, and auto-resolve when checks recover.
+The backend runs on Node.js and Express 5 on port 5000, starting from `server/server.js` and `server/app.js`. Incoming HTTP requests pass through security middleware including Helmet, CORS, JSON body parsing, and rate limiters before reaching route handlers in `server/routes/` and business logic in `server/controllers/`. Request inputs are validated with Zod schemas so malformed requests are rejected cleanly with helpful messages.
 
+Core monitoring and scanning engines live in `server/utils/`. When a user runs a website scan, `scanJobManager.js` queues the job and `websiteScannerService.js` executes pinned-IP HTTP and HTTPS requests, collects timing metrics, inspects the TLS socket certificate, checks raw security headers, parses HTML with Cheerio, and verifies internal links. The completed report is checked by `validateReport.js` before it is saved to MongoDB, and `pdfReportService.js` generates downloadable PDF files on request.
+
+For scheduled monitoring, `unifiedMonitorService.js` handles both URL and API checks. When a monitor is created, `apiProviderResolver.js` matches recognized API key prefixes using `server/config/apiProviders.json`, and `cryptoVault.js` encrypts sensitive tokens with AES-256-GCM. A background scheduler in `schedulerJob.js` uses `node-cron` to check due monitors every minute. Whenever a check fails, `unifiedMonitorService.js` records the failure, evaluates alert rules through `alertService.js`, creates an incident if needed, and pushes live updates through `socketHandler.js`.
+
+## Database Layer
+
+The backend connects to MongoDB using Mongoose in `server/config/db.js`. All fourteen data schemas are defined in `server/models/` with proper validation, relationships, and indexes so queries for dashboard summaries, event logs, and incident histories remain fast and scoped strictly to each authenticated user.

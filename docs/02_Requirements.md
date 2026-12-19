@@ -1,19 +1,19 @@
-# 02 — Functional & Non-Functional Requirements
+# 02 — Project Requirements
 
-## 1. Functional Requirements
+This document describes the core functional, accuracy, and security requirements of DevPulse in straightforward terms.
 
-| Module | Requirement | Status |
-| --- | --- | --- |
-| Authentication | Registration, login, JWT protection, profile update, password change, forgot/reset token flow (`SHA-256` hashed), onboarding tutorial persistence | Implemented |
-| Website URL Scanner | Real HTTP/HTTPS requests, 3-sample `hrtime` timings, redirect chain (max 5 hops) + port 80 HTTPS upgrade probe, TLS inspection, raw security headers, HTML/SEO checks, up to 25 same-origin links, SSE live progress, self-validation (`validateReport`), JSON/Markdown/PDF export, scan history & diff | Implemented |
-| Unified Monitoring (`URL` & `API`) | CRUD targets, direct API key provider auto-detection (`xai-`, `nvapi-`, `sk-`, `gsk_`, `AIza`, `ghp_`, `sk-or-`, `hf_`, `sk_live_`), immediate check on creation, pause/resume, manual `Check Now` & cancellation, consecutive failure threshold (`default: 1`), JSON field assertions, maintenance suppression | Implemented |
-| Application Telemetry | Register applications, one-time `dp_live_...` API key + rotation, `POST /api/events` ingestion via `x-api-key`, trace span grouping via `traceId`, searchable & paginated event log combining app telemetry + monitoring check results | Implemented |
-| Incident Management | Automatic incident creation for consecutive check failures (`4xx`/`5xx`/SSL/JSON/network) or telemetry error-rate threshold breaches, duplicate prevention via `fingerprint`, status triage (`Open`, `Investigating`, `In Progress`, `Resolved`), assignment, timeline audit (`IncidentActivity`), automatic recovery resolution | Implemented |
-| Operations & Reporting | Real-time Socket.IO events, statistical latency anomaly detection (`>= 5` checks), custom alert rules & Nodemailer notifications, service dependency impact alerts, shareable public status pages (`/status/:slug`), CSV report export | Implemented |
+## Core Functional Requirements
 
-## 2. Security & Reliability Requirements
+Users must be able to register an account, sign in securely, update their profile and password, and recover a forgotten password through a secure reset flow. When a new user signs in for the first time, DevPulse offers an interactive walkthrough tutorial that explains each section of the interface, and remembers whether the user finished or skipped it across future logins.
 
-- **SSRF Protection (`server/utils/ssrfGuard.js`):** Allows only `http:` and `https:`, rejects embedded URL credentials and local/internal hostnames, resolves DNS before connecting, pins outbound TCP/TLS sockets to validated public IPs, blocks loopback/RFC 1918/CGNAT/link-local/cloud metadata (`169.254.169.254`) IPv4 & IPv6 ranges, and re-validates every redirect destination.
-- **Zero-False-Positive & Self-Validation (`server/utils/validateReport.js`):** Never converts `NOT_VERIFIED`, `NOT_APPLICABLE`, or `ERROR` into `PASS` or `ISSUE`; verifies summary totals, rule consistency, header parity, timing inequalities (`dns + tcp + tls <= ttfb <= total`), and certificate date validity before saving or returning reports.
-- **Credential Hygiene:** Passwords hashed with `bcryptjs`; API keys hashed with `SHA-256`; endpoint bearer/API credentials encrypted with `AES-256-GCM`; sensitive fields excluded via Mongoose `select: false`.
+In the Website Checker module, users must be able to submit any public HTTP or HTTPS URL and receive an accurate report backed by real server measurements. The scanner must check website reachability, HTTP status codes, redirect chains, multi-sample response times, SSL certificate trust and expiration dates, security headers, HTML metadata, and same-origin internal links. Users must also be able to view scan history, delete old scans, compare two scans, and download reports as PDF, JSON, or Markdown files.
 
+In the Application and API Monitoring module, users must be able to add both scheduled website checks and API endpoint checks. For convenience and accuracy, users can paste a supported API key directly to auto-fill the provider endpoint and authentication setup, or configure a custom URL, HTTP method, headers, body, and JSON validation rules. Destructive HTTP methods such as POST, PUT, PATCH, and DELETE require explicit confirmation before a manual check runs.
+
+In the Event Logs and Incident Management modules, every event from external connected applications and every scheduled monitoring check must appear with search, filtering, and pagination. When error thresholds or consecutive failure rules are breached, DevPulse must automatically open an incident without creating duplicate open incidents for the same ongoing problem. Users can assign incidents, change their status, add investigation notes, view a full activity history, and let scheduled monitors automatically resolve incidents when service health returns to normal.
+
+## Data Accuracy and Security Requirements
+
+Every statistic, chart, and report in DevPulse must come strictly from real checks and real MongoDB records, with zero placeholder or fabricated data. Before any website scan report is saved or displayed, a backend validation module verifies that summary counts match the individual checks and that failed or skipped checks are never labeled as passing.
+
+To keep user data and external networks safe, passwords are always hashed with bcryptjs before saving, monitoring API keys are encrypted at rest using AES-256-GCM, and application telemetry keys are stored only as one-way SHA-256 hashes. All outbound website scans and API checks pass through an SSRF protection guard that resolves DNS in advance and blocks localhost, private IP networks, link-local addresses, and cloud metadata endpoints. Every API route verifies user ownership so users can access only their own records.

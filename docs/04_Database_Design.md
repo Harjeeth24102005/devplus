@@ -1,20 +1,21 @@
 # 04 — Database Design
 
-All schemas are implemented in `server/models/` using Mongoose 9 with explicit user-ownership scoping and indexes.
+DevPulse stores all application data in MongoDB using Mongoose models located inside the `server/models/` directory. Every model enforces field validation, includes timestamps, and links records to the authenticated user who owns them so users can access only their own data.
 
-## Core Collections
+## Overview of the Database Collections
 
-| Model (`server/models/`) | Purpose | Key Indexed Fields |
-| --- | --- | --- |
-| `User` | Developer accounts, password hash, preferences, onboarding tutorial flags (`tutorialCompleted`, `tutorialSkipped`, `tutorialLastViewed`), SHA-256 hashed password reset tokens | `email` (unique) |
-| `MonitoringTarget` | Scheduled URL or API monitors, encrypted `encryptedAuthSecret` (`select: false`), masked secret preview, thresholds (`consecutiveFailureThreshold`, `latencyThresholdMs`), schedule interval, current computed health | `(userId, type, createdAt)`, `(isPaused, nextCheckAt)`, `healthStatus` |
-| `MonitoringCheck` | Individual URL/API check executions, HTTP status, timing, sanitized headers, response snippet/hash, SSL details, JSON validation & statistical anomaly fields | `(targetId, createdAt)`, `(userId, createdAt)` |
-| `WebsiteScan` | On-demand Website Checker async job state, raw check evidence array, summary verdict counts, TLS metadata, redirect chain, checked/skipped links, `validation` self-check results, `scannerVersion` | `(userId, url, startedAt)`, `(userId, createdAt)` |
-| `Application` | Connected backend services using `dp_live_...` keys (stored strictly as SHA-256 `apiKeyHash` with `apiKeyPrefix` / masked preview), window & error-rate threshold | `(owner, name)`, `apiKeyHash` (unique) |
-| `Event` | Real application telemetry sent to `POST /api/events` (`eventType`, `endpoint`, `method`, `statusCode`, `responseTime`, `traceId`, `message`) | `(application, timestamp)`, `eventType` |
-| `Trace` | Aggregated distributed request spans grouped by `traceId` per application | `(application, traceId)` (unique) |
-| `Incident` | Real incidents created from error-rate breaches, consecutive monitor failures, or manual triage, de-duplicated via `fingerprint` (`Open`, `Investigating`, `In Progress`, `Resolved`), `autoDetected`, `autoRecovered` | `(application, status)`, `(monitoringTarget, status)`, `fingerprint` |
-| `IncidentActivity` | Immutable audit history of incident creation, status updates, assignment changes, notes, and automatic recovery | `(incident, createdAt)` |
-| `AlertRule` & `Notification` | Custom user threshold rules (`consecutive_failures`, `latency_above`, `ssl_expiring`, `error_rate_above`) and alert delivery log | `(userId, targetId)`, `(userId, read, createdAt)` |
-| `StatusPage`, `ServiceDependency`, `MaintenanceWindow` | Public service status pages (`/status/:slug`), upstream/downstream service impact links, and scheduled alert-suppression windows | `slug` (unique), `(userId, startTime, endTime)` |
+User accounts and preferences are stored in `User.js`. This collection holds each user's name, email address, bcrypt-hashed password, alert preferences, hashed password-reset token, and tutorial flags (`tutorialCompleted`, `tutorialSkipped`, and `tutorialLastViewed`) so onboarding state persists across sessions.
 
+On-demand website check results are stored in `WebsiteScan.js`. Each document saves the target URL, overall verdict, HTTP status code, response timings, TLS certificate details, individual check evidence items, checked and skipped internal links, and self-validation status. This makes it possible to browse scan history, compare earlier scans, and export saved reports later.
+
+Scheduled website and API monitors are stored in `MonitoringTarget.js`, while each individual execution result is saved in `MonitoringCheck.js`. A `MonitoringTarget` stores the target URL, HTTP method, encrypted authentication credentials (`encryptedAuthSecret`, hidden from normal queries), a masked credential preview for safe display, latency and failure thresholds, schedule interval, and the current computed health state. Each time the target runs, a `MonitoringCheck` record logs the actual HTTP status code, response time, SSL state, JSON validation outcome, any real error returned by the endpoint, and the exact timestamp.
+
+External backend applications that push telemetry events into DevPulse are stored in `Application.js`, alongside their incoming request logs in `Event.js` and correlated request timelines in `Trace.js`. An `Application` never stores a raw `dp_live_` API key; instead, it saves only a SHA-256 hash (`apiKeyHash`) and a short visible prefix. Incoming events submitted to `POST /api/events` are stored in `Event.js`, and events sharing a `traceId` are grouped together in `Trace.js` so developers can inspect request sequences.
+
+Detected problems and their audit history are stored in `Incident.js` and `IncidentActivity.js`. When a scheduled monitor fails or an application's error rate crosses its threshold, DevPulse creates an `Incident` with a unique `fingerprint` so duplicate open incidents are avoided for the same active issue. Every change to that incident—including creation, status updates, developer assignment, investigation notes, and automatic recovery—is recorded chronologically in `IncidentActivity.js`.
+
+Finally, operational features are supported by `AlertRule.js`, `Notification.js`, `StatusPage.js`, `ServiceDependency.js`, and `MaintenanceWindow.js`. These collections store custom user alert rules, delivered in-app and email notifications, shareable public status page configurations, service dependency links, and scheduled maintenance windows that temporarily suppress alert noise during planned work.
+
+## How MongoDB Is Connected
+
+Database connectivity is handled in `server/config/db.js`, which connects Mongoose to the connection string provided in the `MONGODB_URI` environment variable inside `server/.env`. During local development without a standalone MongoDB server installed on Windows, the project runs against a local MongoDB 6.0.16 instance managed by `mongodb-memory-server` at `mongodb://127.0.0.1:27017/devpulse`. For permanent cloud storage or production deployment, updating `MONGODB_URI` to a MongoDB Atlas connection string works immediately without changing any application code.

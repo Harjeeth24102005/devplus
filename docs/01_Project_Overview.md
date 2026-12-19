@@ -1,24 +1,17 @@
 # 01 — Project Overview
 
-## DevPulse — Website, API Monitoring & Incident Management Platform
+DevPulse is a full-stack web application built with the MERN stack, which consists of MongoDB, Express.js, React.js, and Node.js. It is designed to help software developers monitor public websites, check API endpoints, collect real application event logs, and manage technical incidents from a single place.
 
-DevPulse is a full-stack **MERN** (MongoDB, Express.js, React.js, Node.js) monitoring and incident management platform designed to give developers and operators real, evidence-backed visibility into:
+Many developers struggle to know immediately when a live website goes down, when an SSL certificate is close to expiring, or when an API starts returning errors. DevPulse solves this problem by running real checks against live URLs and APIs and storing every result in MongoDB so developers can review issues clearly and track them until they are resolved.
 
-1. **Public Website Availability, TLS & Page Health (`Website Checker`)**
-   - Multi-sample HTTP/HTTPS timings (DNS lookup, TCP connect, TLS handshake, TTFB, total response time).
-   - Live TLS certificate inspection (issuer, subject, SANs, protocol version, expiry countdown, hostname match, trust chain).
-   - Security header audit against raw response headers (`Strict-Transport-Security`, `X-Content-Type-Options`, `Content-Security-Policy`, `Clickjacking` via `X-Frame-Options` or `frame-ancestors`, `Referrer-Policy`, `Permissions-Policy`, `COOP`, `COEP`, `CORP`).
-   - HTML SEO & accessibility checks (`DOCTYPE`, `lang`, `title`, `meta description`, `viewport`, `canonical`, image `alt` attribute, mixed `http://` resources, same-origin link crawling).
-   - NVIDIA NIM PII (`fastino/gliner2-pii`) & verification summary (`nvidia/nemotron-3.5-decision-8b`, `nvidia/nemotron-3.5-bolt-e4b`) when configured, plus PDF, JSON, and Markdown export.
+## Main Features of DevPulse
 
-2. **Scheduled Website & API Monitoring (`Apps & APIs`, `/monitoring`, `/api-monitoring`)**
-   - Supports **Direct API Key Onboarding**: pasting an API key (`xai-...`, `nvapi-...`, `sk-...`, `gsk_...`, `AIza...`, `ghp_...`, `sk-or-...`, `hf_...`, `sk_live_...`) automatically resolves the verified provider endpoint and auth scheme, or lets users configure custom REST URLs, methods, headers, body, and JSON field assertions.
-   - Encrypts endpoint secrets at rest with **AES-256-GCM** (`server/utils/cryptoVault.js`) and never exposes secrets in API responses.
-   - Automatically triggers the first live check upon creation, continues on a `node-cron` schedule (`server/utils/schedulerJob.js`), tracks latency anomalies statistically (only when `>= 5` historical checks exist), opens incidents upon threshold violations, and automatically resolves incidents on recovery.
+First, DevPulse includes an on-demand Website Checker. A user enters any public website address, and the backend server connects to that website using Node.js HTTP and HTTPS modules. It measures real connection and response times, inspects the TLS security certificate and expiration date, verifies security headers in the raw response, reads the HTML page to check basic SEO and accessibility elements, and checks internal links on the same domain. Once the scan finishes, the user can view every detail in plain language, compare the scan with earlier scans, or export the report as a PDF, JSON, or Markdown file.
 
-3. **Connected Application Telemetry (`POST /api/events`, `/events`, `/traces`)**
-   - Developers register backend services, receive a one-time SHA-256 hashed `x-api-key` (`dp_live_...`), ingest real HTTP/error events, inspect correlated distributed request traces (`traceId`), and trigger error-rate incidents.
+Second, DevPulse provides scheduled Website and API monitoring under the Apps and APIs section. Users can paste an API key directly for supported providers such as xAI Grok, NVIDIA, OpenAI, Anthropic Claude, Google Gemini, Groq, GitHub, OpenRouter, Hugging Face, or Stripe, or they can configure any custom REST API or website URL. Any API key entered here is encrypted on the server before it is saved to the database. As soon as a monitor is created, DevPulse runs an immediate live check and continues running checks on the chosen schedule.
 
-4. **Strict Real-Data Policy**
-   - Zero dummy records, zero fake counts, zero fabricated charts. New accounts start clean with `0` counts and `Insufficient Data` health states until real checks or telemetry arrive.
+Third, DevPulse includes real Event Logs and automated Incident Management. External backend applications can register for an API key and send request events directly to the DevPulse backend. In addition, every scheduled URL or API check is recorded as an event. When a monitored API or website fails, such as returning an HTTP 401, 403, 404, or 500 error, failing JSON validation, or timing out, DevPulse automatically records the real error message and creates an incident. Once the endpoint recovers and passes its check again, DevPulse automatically marks the incident as resolved.
 
+## Commitment to Real Data
+
+DevPulse does not use sample records, fake counts, or random chart data. When a new user creates an account, every counter starts at zero and pages show clear empty states explaining how to start monitoring. If a check has not run yet, the system displays Insufficient Data instead of a misleading green status. Similarly, if a website scan cannot complete a check due to a network error or timeout, it marks that check as Not Verified rather than guessing the result.

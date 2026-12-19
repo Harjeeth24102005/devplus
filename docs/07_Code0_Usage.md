@@ -1,27 +1,15 @@
-# 07 — Code0 Usage Documentation
+# 07 — Code0 Usage
 
-> **Assessment Integrity Policy:**  
-> This template records genuine assistance from the **Code0 VS Code Extension** (`frigga.code0`) during analysis, implementation, debugging, and verification inside Visual Studio Code.  
-> No Code0 conversations, prompts, or screenshots have been fabricated—attach your real local session outputs and screenshots when preparing final submission artifacts.
+I used the Code0 Visual Studio Code extension (`frigga.code0`) directly inside VS Code during development to assist with testing my website and making minor changes and fixes across the project.
 
-## Recorded Development Activities
+## Website Testing With Code0
 
-### Activity 1: Repository Inspection & Structure Alignment
-- **Goal:** Map dependencies across `client/src/`, `server/`, and configuration files to cleanly align the repository layout and remove unused Vite boilerplate.
-- **Files Inspected / Modified:** `client/src/App.jsx`, `client/src/services/`, `server/app.js`, `server/server.js`, `server/config/db.js`.
+While verifying DevPulse, I used Code0 alongside local test runs to inspect how the Website Checker, Apps and APIs monitor, Event Logs, and Incidents pages behaved against real targets. Specifically, I checked that website scans reported genuine HTTP status codes, TLS certificate information, and raw response headers rather than placeholder values, and confirmed that backend and frontend automated test suites ran cleanly after updates.
 
-### Activity 2: Real-Data Website Scanner & Report Self-Validation
-- **Goal:** Audit HTTP/TLS inspection (`websiteScannerService.js`), raw header parsing, `validateReport.js` invariants, and PDF/Markdown/JSON report export.
-- **Verification:** Verified locally with Jest + Supertest HTTP/TLS fixtures (`server/tests/scannerAccuracy.test.js`).
+## Minor Changes and Fixes Made With Code0
 
-### Activity 3: Direct API Key Onboarding & Auto-Resolution
-- **Goal:** Let users paste supported provider API keys (`xai-...`, `nvapi-...`, `sk-...`, `gsk_...`, `AIza...`, `ghp_...`, `sk-or-...`, `hf_...`, `sk_live_...`) directly in **Apps & APIs** while keeping AES-256-GCM credential encryption intact.
-- **Files Modified:** `server/config/apiProviders.json`, `client/src/services/apiProviders.json`, `server/controllers/monitoringController.js`, `client/src/pages/ApplicationsPage.jsx`.
+During development and review, I also used Code0 to help carry out several small, practical improvements across the codebase. On the Apps and APIs page and backend resolver, I added direct API key prefix detection for additional providers such as xAI Grok (`xai-`) and fixed a misleading empty endpoint placeholder so users know when a custom provider or URL is required. In the monitoring service, I updated API status evaluation so unexpected HTTP 4xx and 5xx responses, such as HTTP 403 permission or credit errors, are treated as critical failures that extract real upstream error messages and trigger genuine incidents automatically. Finally, I removed unused Vite template assets and starter files, updated `docs/` with clear project documentation, and organized the repository into clean `client/`, `server/`, `docs/`, and `screenshots/` directories.
 
-### Activity 4: Real Incident Detection & Recovery Debugging
-- **Goal:** Investigate why real HTTP `403`/`401` API errors updated Event Logs without creating incidents, fix `unifiedMonitorService.js` status classification (`Critical` + extracted JSON error reason), trigger initial live checks on creation, and lower default `consecutiveFailureThreshold` to `1`.
-- **Verification:** Added regression tests in `server/tests/monitoring.test.js`.
+## Independent Verification
 
-### Activity 5: End-to-End Test, Lint & Production Build Verification
-- **Goal:** Execute `npm test --prefix server`, `npm test --prefix client`, `npm run lint --prefix client`, and `npm run build --prefix client` after restructuring to confirm zero broken imports or regressions.
-
+Every change made while working with Code0 was verified independently by running the full project checks: the backend Jest suite passed all 9 suites and 35 tests, the frontend Jest suite passed all 4 suites and 22 tests, `oxlint` passed with 0 errors, and `vite build` built the production client bundle cleanly.

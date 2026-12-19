@@ -1,17 +1,38 @@
 # 01 — Project Overview
 
-DevPulse is a full-stack web application built with the MERN stack, which consists of MongoDB, Express.js, React.js, and Node.js. It is designed to help software developers monitor public websites, check API endpoints, collect real application event logs, and manage technical incidents from a single place.
+## What Is DevPulse?
 
-Many developers struggle to know immediately when a live website goes down, when an SSL certificate is close to expiring, or when an API starts returning errors. DevPulse solves this problem by running real checks against live URLs and APIs and storing every result in MongoDB so developers can review issues clearly and track them until they are resolved.
+**DevPulse** is a full-stack **MERN** (**MongoDB, Express.js, React, Node.js**) web application built to help developers monitor their websites and APIs and track technical incidents in one simple place.
 
-## Main Features of DevPulse
+Instead of guessing whether a website is down, slow, or missing basic security settings, DevPulse runs real checks on live URLs and API endpoints and shows the exact results from MongoDB.
 
-First, DevPulse includes an on-demand Website Checker. A user enters any public website address, and the backend server connects to that website using Node.js HTTP and HTTPS modules. It measures real connection and response times, inspects the TLS security certificate and expiration date, verifies security headers in the raw response, reads the HTML page to check basic SEO and accessibility elements, and checks internal links on the same domain. Once the scan finishes, the user can view every detail in plain language, compare the scan with earlier scans, or export the report as a PDF, JSON, or Markdown file.
+---
 
-Second, DevPulse provides scheduled Website and API monitoring under the Apps and APIs section. Users can paste an API key directly for supported providers such as xAI Grok, NVIDIA, OpenAI, Anthropic Claude, Google Gemini, Groq, GitHub, OpenRouter, Hugging Face, or Stripe, or they can configure any custom REST API or website URL. Any API key entered here is encrypted on the server before it is saved to the database. As soon as a monitor is created, DevPulse runs an immediate live check and continues running checks on the chosen schedule.
+## What You Can Do With DevPulse
 
-Third, DevPulse includes real Event Logs and automated Incident Management. External backend applications can register for an API key and send request events directly to the DevPulse backend. In addition, every scheduled URL or API check is recorded as an event. When a monitored API or website fails, such as returning an HTTP 401, 403, 404, or 500 error, failing JSON validation, or timing out, DevPulse automatically records the real error message and creates an incident. Once the endpoint recovers and passes its check again, DevPulse automatically marks the incident as resolved.
+### 1. Check Any Public Website (`Website Checker`)
+- Enter any public website URL (for example, `https://www.example.com`).
+- DevPulse makes real HTTP/HTTPS requests from the backend and checks:
+  - **Availability & Status Code:** Whether the site responds (e.g., `200 OK`, `404 Not Found`, or unreachable).
+  - **Speed (Response Time):** Measured across 3 real requests (DNS lookup, TCP connect, TLS handshake, time to first byte, and total time).
+  - **SSL/TLS Certificate:** Issuer, validity, expiration countdown, and hostname match.
+  - **Security Headers:** Checks real response headers (`Strict-Transport-Security`, `X-Content-Type-Options`, `Content-Security-Policy`, clickjacking protection, etc.) and gives copy-paste fixes for Nginx, Apache, Express, Netlify, Vercel, and Cloudflare.
+  - **HTML & Internal Links:** Checks page `<title>`, meta description, mobile viewport, image `alt` tags, insecure `http://` links on HTTPS pages, and up to 25 internal links on the same site.
+  - **Reports:** Save scan history, compare two scans side by side, and export reports as **PDF**, **JSON**, or **Markdown**.
 
-## Commitment to Real Data
+### 2. Monitor APIs & Websites Automatically (`Apps & APIs`)
+- Paste an API key directly (for supported services like `xai-...` for xAI Grok, `nvapi-...` for NVIDIA, `sk-...` for OpenAI/Anthropic, `gsk_...` for Groq, `AIza...` for Gemini, `ghp_...` for GitHub, `sk-or-...` for OpenRouter, `hf_...` for Hugging Face, `sk_live_...` for Stripe) or enter any custom REST API or public URL.
+- DevPulse encrypts your API key securely using **AES-256-GCM**, immediately runs a real test request, and repeats checks on your chosen schedule (for example, every 5 minutes).
+- If an API fails (for example, HTTP `401`, `403`, `404`, `500`, invalid JSON, or timeout), DevPulse records the real response in **Event Logs** and automatically opens an incident in **Incidents**—and automatically marks it resolved when the API returns `200 OK` again.
 
-DevPulse does not use sample records, fake counts, or random chart data. When a new user creates an account, every counter starts at zero and pages show clear empty states explaining how to start monitoring. If a check has not run yet, the system displays Insufficient Data instead of a misleading green status. Similarly, if a website scan cannot complete a check due to a network error or timeout, it marks that check as Not Verified rather than guessing the result.
+### 3. Collect Backend Events & Track Incidents (`Event Logs` & `Incidents`)
+- External backend apps can register for a unique `x-api-key` (`dp_live_...`) and send real request logs (`POST /api/events`).
+- Developers can view all logs, track incidents (`Open` → `Investigating` → `In Progress` → `Resolved`), add notes, assign owners, and review full incident history.
+
+---
+
+## 100% Real-Data Promise
+
+- **No fake numbers or demo data:** New accounts start at `0` with clear empty states.
+- **Honest health indicators:** When no checks have run yet, DevPulse shows `Insufficient Data`—never a fake green "Healthy" badge.
+- **Honest scan limits:** If a check cannot finish (for example due to DNS failure or timeout), it is clearly marked `NOT_VERIFIED` rather than guessing `PASS` or `ISSUE`.

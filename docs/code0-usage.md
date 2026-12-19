@@ -1,15 +1,25 @@
-# Code0 Usage
+# Code0 Usage in DevPulse
 
-I used the Code0 Visual Studio Code extension (`frigga.code0`) during the development of DevPulse for testing my website and making minor changes and fixes across the project.
+I used the **Code0 VS Code extension** (`frigga.code0`) during development for **testing the website** and making **minor changes and fixes** across the project.
 
-## How Code0 Helped With Website Testing
+---
 
-Inside VS Code, I used Code0 while testing the DevPulse website features—especially the Website Checker, Apps and APIs monitoring, Event Logs, and Incidents workflows—to make sure all displayed numbers and reports reflected 100% real data from live checks and MongoDB. I also used it alongside running the automated backend and frontend Jest suites, the linter, and the production Vite build to confirm there were no broken routes, missing imports, or false scan warnings.
+## What I Used Code0 For
 
-## Minor Project Changes Made
+1. **Testing the Website & Checking Real Results**
+   - Reviewed and ran tests on **Website Checker**, **Apps & APIs**, **Event Logs**, and **Incidents** to confirm that only **100% real data** from live checks and MongoDB is displayed (no sample or fake data).
+   - Verified automated backend (`npm test --prefix server`) and frontend (`npm test --prefix client`) test suites after changes.
 
-While testing and refining the project, I made several small, focused changes with Code0's assistance. I expanded direct API key auto-detection so keys such as `xai-` resolve cleanly to the right endpoint and improved the modal helper text when an unknown key prefix is pasted. I fixed API error handling in the monitoring service so real HTTP 4xx and 5xx failures (like HTTP 403 responses) update Event Logs with the actual error message and open real incidents automatically instead of staying empty. I also cleaned out unused starter template files, aligned the `client/`, `server/`, `docs/`, and `screenshots/` folder layout, and rewrote the documentation so the entire project is easy to understand.
+2. **Minor Project Changes & Fixes**
+   - Adjusted **API & URL Monitoring** so pasting supported API keys directly (like `xai-...` or `nvapi-...`) detects the provider cleanly and fixed misleading empty-field placeholders.
+   - Updated failure handling so real API HTTP errors (such as `401`/`403`/`404`/`500`) properly update **Event Logs** and automatically open real **Incidents**.
+   - Cleaned up unused starter files (`hero.png`, default Vite template icons, duplicate helper files) and organized the project into clean `client/`, `server/`, `docs/`, and `screenshots/` folders.
 
-## Observed Verification Results
+---
 
-All minor changes and fixes were verified directly after editing by running the project's test and build commands: `npm test --prefix server` passed 9 out of 9 suites (35 out of 35 tests), `npm test --prefix client` passed 4 out of 4 suites (22 out of 22 tests), `npm run lint --prefix client` completed with 0 errors, and `npm run build --prefix client` completed successfully.
+## Real Observed Verification
+
+- **Backend Tests (`npm test --prefix server`):** `9/9` suites passed (`35/35` tests)
+- **Frontend Tests (`npm test --prefix client`):** `4/4` suites passed (`22/22` tests)
+- **Linter (`npm run lint --prefix client`):** `0` errors
+- **Production Build (`npm run build --prefix client`):** Built cleanly into `client/dist/`

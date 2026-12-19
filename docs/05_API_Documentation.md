@@ -1,21 +1,65 @@
 # 05 — API Documentation
 
-The DevPulse backend exposes a REST API at `http://localhost:5000/api`. All endpoints return consistent JSON responses containing a `success` boolean, an explanatory `message`, and a `data` payload when applicable. Protected routes require a valid JWT token in the `Authorization` header (`Bearer <token>`), while external telemetry submission uses an application key in the `x-api-key` header.
+- **Base URL:** `http://localhost:5000/api`
+- **Response Format:** Every endpoint returns `{ "success": true | false, "message": "...", "data": ... }`
+- **Authentication:** Protected endpoints require `Authorization: Bearer <your_jwt_token>`. External telemetry ingestion uses `x-api-key: dp_live_...`.
 
-## Authentication and User Profile Endpoints
+---
 
-Public authentication routes under `/api/auth` allow users to register an account (`POST /api/auth/register`), sign in to obtain a JWT token (`POST /api/auth/login`), request a single-use password reset token (`POST /api/auth/forgot-password`), and reset their password (`POST /api/auth/reset-password`). Once authenticated, users can check their session with `GET /api/auth/me`, log out with `POST /api/auth/logout`, update profile and monitoring preferences with `PATCH /api/auth/profile`, change their password with `PATCH /api/auth/password`, and save onboarding tutorial state with `PATCH /api/auth/tutorial`. A public server health endpoint is also available at `GET /api/health` to confirm API and MongoDB connectivity.
+## 1. Health & Account Endpoints
 
-## Website Checker Endpoints
+| Method | URL | Auth | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/health` | Public | Confirms the Express API and MongoDB database are connected |
+| `POST` | `/auth/register` | Public | Create a new user account |
+| `POST` | `/auth/login` | Public | Sign in and get a JWT token |
+| `POST` | `/auth/forgot-password` | Public | Request a single-use password reset token |
+| `POST` | `/auth/reset-password` | Public | Reset password using a valid token |
+| `GET` | `/auth/me` | JWT | Get logged-in user details and preferences |
+| `PATCH` | `/auth/profile` | JWT | Update profile settings and thresholds |
+| `PATCH` | `/auth/password` | JWT | Change password |
+| `PATCH` | `/auth/tutorial` | JWT | Save tutorial state (`completed`, `skipped`, or `restart`) |
 
-Website scanning is handled under `/api/scans`. Sending a URL to `POST /api/scans` validates the address against SSRF rules, queues an asynchronous scan job, and returns a `scanId`. Clients can listen for live progress updates over Server-Sent Events at `GET /api/scans/:id/events` and fetch the completed report at `GET /api/scans/:id`. Users can also browse or search their past scans with `GET /api/scans`, download any report in PDF, JSON, or Markdown format via `GET /api/scans/:id/export`, or delete a scan from history with `DELETE /api/scans/:id`.
+---
 
-## Unified URL and API Monitoring Endpoints
+## 2. Website Checker (`/api/scans`)
 
-Scheduled website and API endpoint monitors are managed through `/api/monitoring` (with `/api/api-targets` available as an alias for API targets). Users can list their monitors with `GET /api/monitoring` and create a new monitor with `POST /api/monitoring`. If an API key is provided directly for a recognized provider, the backend resolves the provider's verification URL automatically, encrypts the key at rest, and runs an initial live check right away. Individual target details and the latest 25 check runs can be fetched via `GET /api/monitoring/:id`, updated with `PUT /api/monitoring/:id`, paused or resumed with `PATCH /api/monitoring/:id/pause`, checked manually with `POST /api/monitoring/:id/check`, cancelled mid-run with `POST /api/monitoring/:id/cancel`, or deleted with `DELETE /api/monitoring/:id`. Paginated check history is served at `GET /api/monitoring/:id/checks`.
+| Method | URL | Auth | Purpose |
+| --- | --- | --- | --- |
+| `POST` | `/scans` | JWT | Start a real website scan (`{ url, maxPages }`) — returns `{ scanId }` |
+| `GET` | `/scans` | JWT | View your scan history (`?search=&page=&limit=`) |
+| `GET` | `/scans/:id` | JWT | Read full scan report (timings, TLS, headers, HTML, internal links) |
+| `GET` | `/scans/:id/events` | JWT (`?token=`) | Live progress stream (SSE) while a scan runs |
+| `GET` | `/scans/:id/export` | JWT | Download the scan report (`?format=pdf`, `json`, or `md`) |
+| `DELETE` | `/scans/:id` | JWT | Delete a saved scan from history |
 
-## Connected Applications, Events, Incidents, and Operations
+---
 
-Application telemetry is managed under `/api/applications`, `/api/events`, and `/api/traces`. Registered apps can be created (`POST /api/applications`), toggled (`PATCH /api/applications/:id/monitoring`), rotated (`POST /api/applications/:id/regenerate-key`), and inspected for health (`GET /api/applications/health`). External applications send real monitoring events to `POST /api/events` using their `x-api-key`, and logged-in users can query combined telemetry and scheduled check events at `GET /api/events` as well as grouped request traces at `GET /api/traces`.
+## 3. Scheduled Website & API Monitors (`/api/monitoring`, `/api/api-targets`)
 
-Dashboard statistics come from `GET /api/dashboard/overview`, incident listing and updates are handled under `/api/incidents`, uptime reports and CSV downloads live at `/api/reports` and `/api/reports/export`, alert rules and notifications use `/api/alerts/*`, maintenance windows use `/api/maintenance`, dependency mapping uses `/api/dependencies`, and shareable status pages use `/api/status-pages` along with the public unauthenticated endpoint `GET /api/status-pages/public/:slug`.
+| Method | URL | Auth | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/monitoring` | JWT | List your scheduled URL & API monitors |
+| `POST` | `/monitoring` | JWT | Create a monitor (supports pasting a provider API key directly) and run check #1 immediately |
+| `GET` | `/monitoring/:id` | JWT | View monitor details, latest 25 checks, latency comparison, and incidents |
+| `PUT` | `/monitoring/:id` | JWT | Update monitor URL, thresholds, or secret |
+| `PATCH` | `/monitoring/:id/pause` | JWT | Pause or resume scheduled checks |
+| `POST` | `/monitoring/:id/check` | JWT | Run a manual check right now |
+| `POST` | `/monitoring/:id/cancel` | JWT | Stop an in-progress manual check |
+| `GET` | `/monitoring/:id/checks` | JWT | View paginated historical check logs |
+| `DELETE` | `/monitoring/:id` | JWT | Delete monitor and its check history |
+
+---
+
+## 4. Connected Apps, Events, Incidents & Reports
+
+| Method | URL | Auth | Purpose |
+| --- | --- | --- | --- |
+| `POST` | `/applications` | JWT | Register an app and receive a one-time `dp_live_...` API key |
+| `GET` | `/applications/health` | JWT | View computed health (`Healthy`, `Degraded`, `Critical`, `Insufficient Data`, `Paused`) |
+| `POST` | `/events` | `x-api-key` | Receive real app telemetry events (`endpoint`, `method`, `statusCode`, `responseTime`, `message`) |
+| `GET` | `/events` | JWT | List real events (from both `Event` and `MonitoringCheck`) with filters and pagination |
+| `GET` | `/incidents` & `PATCH` `/incidents/:id` | JWT | List incidents, change status, assign developer, add notes, or resolve |
+| `GET` | `/dashboard/overview` | JWT | Real MongoDB summary counts and trends for the Overview page |
+| `GET` | `/reports` & `/reports/export` | JWT | Aggregated uptime/error report and CSV file download |
+| `GET` | `/status-pages/public/:slug` | Public | Public status view exposing only non-sensitive service health & incident titles |

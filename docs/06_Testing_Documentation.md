@@ -1,21 +1,53 @@
 # 06 — Testing Documentation
 
-DevPulse includes automated backend and frontend test suites, static code linting, and a production build check to verify that all features work accurately using real logic and without relying on fake data.
+All tests verify genuine application logic with zero fake dashboard numbers.
 
-## How to Run the Checks
+---
 
-From the `devplus/` project root directory, the backend integration tests can be run using `npm test --prefix server`. This executes Jest and Supertest against an isolated in-memory MongoDB 6.0.16 server managed by `mongodb-memory-server`. Frontend component and page tests can be run using `npm test --prefix client`, which executes Jest with React Testing Library and `jsdom`. Code quality and production bundling can be checked with `npm run lint --prefix client` and `npm run build --prefix client`.
+## 1. Commands to Run All Checks
 
-## Verified Test Results
+Run these commands from inside the `devplus/` project folder:
 
-After the final project restructuring and bug fixes, all automated verification checks ran and passed cleanly. The backend Jest suite completed with all 9 test suites and all 35 tests passing. The frontend Jest suite completed with all 4 test suites and all 22 tests passing. Running `oxlint` across 52 client files reported 0 errors, and `vite build` successfully compiled the production bundle into `client/dist/`.
+```bash
+# 1. Run backend API & scanner tests (Jest + Supertest + mongodb-memory-server)
+npm test --prefix server
 
-## What the Backend Tests Cover
+# 2. Run frontend UI tests (Jest + React Testing Library)
+npm test --prefix client
 
-The backend test files located in `server/tests/` test real Express routes, middleware, models, and services. Specifically, `auth.test.js` verifies user registration, duplicate email conflict handling, password strength checks, JWT login and expiration, profile updates, and tutorial state persistence. `applications.test.js` covers application CRUD, one-time API key generation, key rotation, and user ownership checks. `events.test.js` tests API key authentication on event ingestion, payload validation, pagination, and inclusion of `MonitoringCheck` logs. `incidents.test.js` tests automatic error-rate incident detection, duplicate suppression, assignment, investigation notes, status changes, and resolution.
+# 3. Run code linter and production Vite build
+npm run lint --prefix client
+npm run build --prefix client
+```
 
-Further backend coverage includes `dashboard.test.js`, which checks that empty accounts report zero values and real aggregations update as records are added. `scans.test.js` and `scannerAccuracy.test.js` spin up controlled local HTTP and HTTPS test servers to verify real behavior for HSTS, `X-Content-Type-Options`, Content-Security-Policy versus Report-Only policies, clickjacking headers, zero-image handling, SPA hash routes, HTTP-to-HTTPS redirect probes, expired and near-expiry certificates, DNS failures returning `NOT_VERIFIED`, private IP rejection, redirect loops, oversized payloads, PDF export, and report self-validation invariants. `monitoring.test.js` verifies SSRF blocking on cloud metadata IPs, AES-256-GCM encryption and masking, direct API key prefix matching for `nvapi-` and `xai-`, statistical anomaly math, immediate HTTP 403 incident creation, automatic recovery on HTTP 200, and maintenance window suppression. Finally, `operations.test.js` verifies password reset tokens, CSV reports, public status page secret stripping, dependency impact alerts, and trace span correlation.
+---
 
-## What the Frontend Tests Cover
+## 2. Actual Verified Test Results
 
-The frontend test files located in `client/tests/` test real user interactions in React components and pages while mocking network calls deterministically. `AppPages.test.jsx` verifies login error banners, registration password checks, dashboard states, `Insufficient Data` health badges, and the 404 screen. `Enhancements.test.jsx` tests the 6-step onboarding tutorial, Website Scanner form and report display, tutorial restart in Settings, Event Logs and Incidents list rendering, and direct API key auto-fill for `xai-` and `nvapi-` keys. `UpgradeModules.test.jsx` tests destructive HTTP method confirmation dialogs, empty report states, Forgot Password navigation, and public status pages. `WebsiteScanner.test.jsx` verifies report verdict messages, copyable fix snippets, expandable technical evidence panels, scan diff comparisons, and keyboard accessibility.
+| Check | Scope | Observed Result |
+| --- | --- | --- |
+| **Backend Jest Suite** | 9 test files (`auth`, `applications`, `events`, `incidents`, `dashboard`, `scans`, `scannerAccuracy`, `monitoring`, `operations`) | **9/9 suites passed, 35/35 tests passed** |
+| **Frontend Jest Suite** | 4 test files (`AppPages`, `Enhancements`, `UpgradeModules`, `WebsiteScanner`) | **4/4 suites passed, 22/22 tests passed** |
+| **Frontend Linter (`oxlint`)** | 52 source files | **0 errors** (36 non-blocking React hook/fast-refresh warnings) |
+| **Production Build (`vite build`)** | Full React client bundle | **Succeeded** (`client/dist/` built cleanly) |
+
+---
+
+## 3. What Each Test Suite Verifies
+
+### Backend (`server/tests/`)
+1. **`auth.test.js`:** User signup, duplicate email blocking (`409`), password rules, JWT login/logout/expiry, profile updates, and tutorial persistence.
+2. **`applications.test.js`:** App registration, one-time API key visibility, key rotation, owner isolation, pause/activate.
+3. **`events.test.js`:** `x-api-key` validation, invalid payload rejection, filtering/pagination, and combined `MonitoringCheck` event listing.
+4. **`incidents.test.js`:** Automatic incident creation on error-rate threshold breach, duplicate prevention, status transitions, notes, and resolution.
+5. **`dashboard.test.js`:** Zero counts on empty databases, real MongoDB metric aggregations, and date filters.
+6. **`scans.test.js`:** SSRF IP rejection, scan creation, history pagination, ownership protection, and scan deletion.
+7. **`scannerAccuracy.test.js`:** Controlled local HTTP/HTTPS servers verifying HSTS, `nosniff`, CSP vs `CSP-Report-Only`, clickjacking via `X-Frame-Options` vs CSP `frame-ancestors`, zero-image `NOT_APPLICABLE`, SPA hash routes, HTTP-to-HTTPS redirect checks, expired/near-expiry SSL certificates, DNS failure `NOT_VERIFIED`, private IP blocking, redirect loops, oversized payloads, PDF export, and `validateReport.js` rules.
+8. **`monitoring.test.js`:** Private/metadata IP rejection (`169.254.169.254`), AES-256-GCM secret encryption & masking, direct API key prefix matching (`nvapi-...`, `xai-...`), statistical latency anomaly checks (`< 5` checks → `Insufficient Data`), HTTP `403` incident creation, automatic recovery on `200 OK`, and maintenance window suppression.
+9. **`operations.test.js`:** Password reset tokens, report CSV export, public status page secret stripping, dependency alerts, and `traceId` correlation.
+
+### Frontend (`client/tests/`)
+1. **`AppPages.test.jsx`:** Login/Register validation, Dashboard states, `Insufficient Data` badge rendering, and 404 page.
+2. **`Enhancements.test.jsx`:** Interactive 6-step onboarding tutorial, Website Scanner metrics, Settings tutorial restart, Events/Incidents list rendering, and direct API key auto-fill (`xai-...`, `nvapi-...`).
+3. **`UpgradeModules.test.jsx`:** Destructive HTTP method confirmation modal, real empty report states, Forgot Password flow, and Public Status Page rendering.
+4. **`WebsiteScanner.test.jsx`:** Verdict states (`Looks healthy`, `Needs attention`, `Partially verified`), copy fix snippets, expandable evidence panels, scan diff comparison, and keyboard navigation.

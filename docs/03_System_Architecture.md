@@ -1,19 +1,44 @@
 # 03 — System Architecture
 
-DevPulse is organized as a modular MERN application with a clear separation between the React frontend in the client directory, the Express.js backend in the server directory, and the MongoDB database.
+## How the Whole System Works (In Simple Terms)
 
-## Frontend Layer
+DevPulse has three main parts that talk to each other:
 
-The frontend is a React 19 application bundled with Vite and styled with Tailwind CSS. It runs on port 5173 during development and presents a clean, high-contrast interface designed for readability. Axios handles all communication with the backend REST API and automatically attaches the signed-in user's JWT token to protected requests. Recharts renders dashboard and report graphs directly from backend API data, while Socket.IO Client keeps a live WebSocket connection open so new events, check results, and incidents appear on screen immediately without refreshing the browser.
+1. **Frontend (`client/` — React + Vite on Port `5173`)**: The website you open in your browser. It sends requests to the backend using **Axios** and listens for real-time updates using **Socket.IO**.
+2. **Backend (`server/` — Node.js + Express on Port `5000`)**: The server brain. It checks logins, runs real website/API checks, encrypts keys, decides when to open or close incidents, and exports PDF/CSV reports.
+3. **Database (`MongoDB`)**: Stores users, website scans, scheduled monitors, check logs, application events, incidents, and notifications.
 
-## Backend Layer
+```text
+Browser (React + Tailwind + Recharts + Socket.IO)
+   │
+   │  REST API requests (/api/...)  &  Live WebSocket updates
+   ▼
+Express Server (server/server.js + server/app.js)
+   ├── Auth & Security      (JWT login, bcrypt passwords, rate limits, SSRF guard)
+   ├── Website Checker      (HTTP/HTTPS timings, TLS certs, headers, HTML, PDF export)
+   ├── Scheduled Monitors   (node-cron runs checks every minute, encrypts API keys)
+   ├── Event & Trace Logger (Collects real events & groups traceId timelines)
+   └── Incident Engine      (Opens incidents on failures, auto-resolves on recovery)
+   │
+   │  Mongoose ODM (server/config/db.js)
+   ▼
+MongoDB Database (Local MongoDB or MongoDB Atlas)
+```
 
-The backend runs on Node.js and Express 5 on port 5000, starting from `server/server.js` and `server/app.js`. Incoming HTTP requests pass through security middleware including Helmet, CORS, JSON body parsing, and rate limiters before reaching route handlers in `server/routes/` and business logic in `server/controllers/`. Request inputs are validated with Zod schemas so malformed requests are rejected cleanly with helpful messages.
+---
 
-Core monitoring and scanning engines live in `server/utils/`. When a user runs a website scan, `scanJobManager.js` queues the job and `websiteScannerService.js` executes pinned-IP HTTP and HTTPS requests, collects timing metrics, inspects the TLS socket certificate, checks raw security headers, parses HTML with Cheerio, and verifies internal links. The completed report is checked by `validateReport.js` before it is saved to MongoDB, and `pdfReportService.js` generates downloadable PDF files on request.
+## Step-by-Step: What Happens Behind the Scenes
 
-For scheduled monitoring, `unifiedMonitorService.js` handles both URL and API checks. When a monitor is created, `apiProviderResolver.js` matches recognized API key prefixes using `server/config/apiProviders.json`, and `cryptoVault.js` encrypts sensitive tokens with AES-256-GCM. A background scheduler in `schedulerJob.js` uses `node-cron` to check due monitors every minute. Whenever a check fails, `unifiedMonitorService.js` records the failure, evaluates alert rules through `alertService.js`, creates an incident if needed, and pushes live updates through `socketHandler.js`.
+### Flow A: Scanning a Website (`Website Checker`)
+1. You enter a URL in the browser and click **Scan Website**.
+2. The backend validates the URL through `ssrfGuard.js` to make sure it is a safe public website (not a private or localhost address).
+3. `scanJobManager.js` runs the scan in the background and streams live progress (`DNS` → `Connecting` → `Certificate` → `Headers` → `HTML` → `Crawl`) back to your screen.
+4. `websiteScannerService.js` measures real response times, inspects the SSL certificate, checks headers and HTML, and runs `validateReport.js` to double-check consistency.
+5. The final report is saved in MongoDB (`WebsiteScan`) so you can revisit it, compare with older scans, or download it as PDF/JSON/Markdown.
 
-## Database Layer
-
-The backend connects to MongoDB using Mongoose in `server/config/db.js`. All fourteen data schemas are defined in `server/models/` with proper validation, relationships, and indexes so queries for dashboard summaries, event logs, and incident histories remain fast and scoped strictly to each authenticated user.
+### Flow B: Monitoring an API Key or URL (`Apps & APIs`)
+1. You paste an API key or endpoint URL and click **Create Monitor**.
+2. If you pasted a recognized key prefix (such as `xai-...` or `nvapi-...`), `apiProviderResolver.js` fills in the matching provider endpoint automatically.
+3. `cryptoVault.js` encrypts the key before saving it in MongoDB (`MonitoringTarget`).
+4. DevPulse immediately runs the first real check (`unifiedMonitorService.js`) and then repeats it on schedule via `schedulerJob.js` (`node-cron`).
+5. Every check saves a real log (`MonitoringCheck`, visible on **Event Logs**). If the check fails (e.g., `401`, `403`, `404`, `500`, invalid JSON, or timeout) and hits the failure threshold, DevPulse opens an **Incident** and notifies your screen live over **Socket.IO**.

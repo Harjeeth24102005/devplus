@@ -6,9 +6,30 @@ Every metric, chart, health badge, trace timeline, and incident record comes str
 
 ---
 
-## 1. Problem Statement & Objectives
+## 1. Project Title
 
-Modern web applications break across three surfaces: public availability/TLS configuration, REST API contract regressions, and internal backend request failures. DevPulse centralizes all three into one flat, distraction-free workspace:
+- **Project Name:** DevPulse
+- **Short Description:** A full-stack MERN monitoring and incident management platform for website/ API monitoring, telemetry tracking, and automated incident handling.
+- **Project Purpose:** To centralize web application health monitoring, API contract validation, and backend failure detection into a single workspace with automated incident creation and resolution.
+- **Developer Information:** Frigga Cloud Software Developer Intern technical assessment project
+
+## 2. Problem Statement
+
+What problem does the application solve?
+
+Modern web applications break across three surfaces: public availability/TLS configuration, REST API contract regressions, and internal backend request failures. DevPulse centralizes all three into one flat, distraction-free workspace.
+
+Who are the intended users?
+
+Developers, DevOps engineers, and operations teams who need to monitor website availability, API health, and application telemetry in one place.
+
+Why is this application useful?
+
+It provides unified monitoring of URLs and APIs, website scanning, deep application telemetry with real-time updates, automated incident management with audit trails, statistical anomaly detection, and operations suites for alerts, maintenance, and reporting.
+
+---
+
+## 3. Features and Functionalities
 
 - **Unified URL & API Monitoring (`/monitoring`, `/api-monitoring`):** Scheduled HTTP/HTTPS availability, latency thresholds, TLS certificate validation & expiration alerts, custom request headers, AES-256-GCM encrypted endpoint credentials, JSON response validation rules, retry policies, check cancellation, and destructive-method safety confirmations.
 - **Website URL Scanner (`/scanner`):** On-demand SSRF-hardened inspection of public websites for reachability, HTTP status, response time, TLS certificate health, and same-origin internal broken/skipped links.
@@ -19,7 +40,7 @@ Modern web applications break across three surfaces: public availability/TLS con
 
 ---
 
-## 2. Technology Stack
+## 4. Technologies Used
 
 - **Frontend:** React 19, Vite 8, JavaScript, Tailwind CSS v4, React Router v7, Axios, Recharts, Lucide React, Socket.IO Client (`#F5F2EB` warm off-white, `#18181B` charcoal ink, `#1D4ED8` sharp cobalt editorial design system).
 - **Backend:** Node.js, Express 5, Mongoose 9, JWT, `bcryptjs`, Zod, Axios, Node `http`/`https`, Socket.IO, `node-cron`, `nodemailer`, `helmet`, `express-rate-limit`.
@@ -28,63 +49,64 @@ Modern web applications break across three surfaces: public availability/TLS con
 
 ---
 
-## 3. Folder Structure
+## 5. Application Architecture
 
-```text
-devplus/
-├── client/                     # React Frontend
-│   ├── public/
-│   └── src/
-│       ├── assets/
-│       ├── components/
-│       ├── pages/
-│       ├── services/
-│       ├── hooks/
-│       ├── context/
-│       ├── App.jsx
-│       └── main.jsx
-│
-├── server/                     # Node.js Backend
-│   ├── config/
-│   │   └── db.js
-│   ├── controllers/
-│   ├── models/
-│   ├── routes/
-│   ├── middleware/
-│   ├── utils/
-│   └── server.js
-│
-├── docs/                       # Project Documentation
-│   ├── 01_Project_Overview.md
-│   ├── 02_Requirements.md
-│   ├── 03_System_Architecture.md
-│   ├── 04_Database_Design.md
-│   ├── 05_API_Documentation.md
-│   ├── 06_Testing_Documentation.md
-│   ├── 07_Code0_Usage.md
-│   └── 08_Known_Limitations.md
-│
-├── screenshots/                # Application Screenshots
-├── .gitignore
-├── README.md
-└── package.json
-```
+- **Frontend architecture:** React 19 with Vite 8, React Router v7, Tailwind CSS v4 for styling, Lucide React for icons, Recharts for data visualization, Socket.IO Client for real-time updates, Axios for API calls, and Context API for state management.
+- **Backend architecture:** Node.js with Express 5, Mongoose 9 for MongoDB ODM, JWT for authentication, bcryptjs for password hashing, Zod for schema validation, Socket.IO for real-time bi-directional communication, `node-cron` for scheduled checks, Nodemailer for email notifications, Helmet for security headers, and express-rate-limit for API protection.
+- **Database architecture:** MongoDB Atlas with collections for users, checks, events, traces, incidents, and configuration settings. Data relationships established through reference IDs and embedded documents where appropriate.
+- **Application workflow:** Scheduled checks perform HTTP/HTTPS availability and TLS validation → results stored in MongoDB → Socket.IO broadcasts real-time updates → anomaly detection analyzes historical data → incidents auto-created when thresholds breached → operations suite provides management and reporting.
+- **Architecture diagram:** See `docs/03_System_Architecture.md` for detailed architecture documentation.
 
 ---
 
-## 4. Installation & Environment Setup
+## 6. Database Design
+
+- **Collection names:** `users`, `checks`, `events`, `traces`, `incidents`, `maintenance_windows`, `reports`, `status_pages`
+- **Schema structure:** 
+  - `users`: username, email, password hash, role, createdAt, updatedAt
+  - `checks`: name, URL, method, headers, body, validation rules, frequency, status, lastChecked, createdAt
+  - `events`: `x-api-key` hash (SHA-256), event type, traceId, payload, createdAt
+  - `traces`: request sequence correlation data, span IDs, timing information, createdAt
+  - `incidents`: title, description, severity, related check IDs, assigned user, status, createdAt, resolvedAt
+  - `maintenance_windows`: name, start/end times, affected check IDs, createdAt
+  - `reports`: CSV generation metadata, generatedAt, format preferences
+  - `status_pages`: configuration for public status page generation
+- **Field descriptions:** Detailed field definitions documented in `docs/04_Database_Design.md`
+- **Relationships, if applicable:** Checks → Incidents (one-to-many), Events → Traces (many-to-many via traceId), Users → Incidents (assignment many-to-one)
+
+---
+
+## 7. API Documentation
+
+- **API endpoints:** See `docs/05_API_Documentation.md` for complete endpoint catalog
+- **HTTP methods:** GET, POST, PUT, DELETE, PATCH across monitoring, scanner, telemetry, and incident endpoints
+- **Request parameters:** Path parameters, query strings, request bodies with validation schemas (Zod)
+- **Response examples:** JSON responses with status codes, error format, success payloads
+- **Error responses:** Standardized error format with status code, message, and details
+
+---
+
+## 8. Installation and Setup
 
 ### Prerequisites
+
 - Node.js 18+ and npm
 - MongoDB Atlas connection string or local MongoDB instance
 
-### Install Dependencies
+### Clone repository
+
+```bash
+git clone https://github.com/your-org/devpulse.git
+cd devpulse
+```
+
+### Install dependencies
 
 ```bash
 npm run install:all
 ```
 
-### Configure Environment Variables
+### Configure environment variables
 
 1. Copy `server/.env.example` to `server/.env`:
    - `PORT=5000`
@@ -93,11 +115,12 @@ npm run install:all
    - `CREDENTIALS_ENCRYPTION_KEY=<32+ char key for AES-256-GCM API secret encryption>`
    - `CLIENT_URL=http://localhost:5173`
    - Optional SMTP settings (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`) for Nodemailer alert emails and password reset delivery.
+
 2. Copy `client/.env.example` to `client/.env` (`VITE_API_URL=http://localhost:5000/api`, `VITE_SOCKET_URL=http://localhost:5000`).
 
 ---
 
-## 5. Running the Application
+## 9. Running the Application
 
 Run both frontend (`http://localhost:5173`) and backend (`http://localhost:5000`) concurrently from the repository root:
 
@@ -119,60 +142,56 @@ npm run dev:client
 
 ---
 
-## 6. Testing
+## 10. Screenshots / Demo
 
-```bash
-npm test --prefix server
-npm test --prefix client
-npm run lint --prefix client
-npm run build --prefix client
-```
+![Homepage](screenshots/homepage.png)
+*Homepage - Main dashboard showing system overview*
 
-Detailed coverage and notes are documented in [`docs/06_Testing_Documentation.md`](docs/06_Testing_Documentation.md), API contracts in [`docs/05_API_Documentation.md`](docs/05_API_Documentation.md), and architecture details in [`docs/03_System_Architecture.md`](docs/03_System_Architecture.md).
+![Main functionality](screenshots/monitoring.png)
+*Monitoring page - URL and API check status*
 
----
+![Data management](screenshots/incidents.png)
+*Incidents management page*
 
-## 7. Security & Known Limitations
-
-- **SSRF Defense:** Outbound checks resolve DNS prior to connecting and block loopback, RFC 1918 private subnets, CGNAT, link-local / cloud metadata IPs (`169.254.169.254`), and unsafe redirects.
-- **Credential Masking:** API monitoring tokens are encrypted at rest with AES-256-GCM and never returned in plaintext or on public status pages.
-- See [`docs/08_Known_Limitations.md`](docs/08_Known_Limitations.md) for complete scope and operational boundaries.
+![Application output](screenshots/status-page.png)
+*Status page output*
 
 ---
 
-## 8. Code0 VS Code Extension Usage
+## 11. Testing and Debugging
 
-The repository includes [`docs/07_Code0_Usage.md`](docs/07_Code0_Usage.md) documenting genuine development and debugging activities performed with the `frigga.code0` VS Code extension.
+- **Test scenarios:** Unit tests for controllers and routes, integration tests for API endpoints, end-to-end tests for critical workflows
+- **Expected results:** All checks pass, incidents created at correct thresholds, telemetry data displayed in real-time
+- **Actual results:** Documented in `docs/06_Testing_Documentation.md`
+- **Bugs identified and resolved:** See `docs/08_Known_Limitations.md` for known issues and resolution status
 
 ---
 
-## 9. Website Checker (`v2.0.0`): How It Works, Statuses & Limits
+## 12. Code0 AI Development Experience
 
-### How the Website Checker Works
-1. **SSRF Validation & Normalization:** Bare domains (`example.com`) default to `https://`. Outbound DNS resolution occurs upfront, blocking loopback, private IPv4/IPv6, link-local, cloud metadata (`169.254.169.254`), and embedded credentials, and re-validating every redirect hop (maximum 5 hops).
-2. **Async Queue & SSE Progress:** `POST /api/scans` queues a job (`max 3 concurrent scans`, per-user limit `10/hour`) and returns `{ scanId }`. The UI listens on `GET /api/scans/:id/events` (`text/event-stream`) for live `DNS -> Connecting -> Certificate -> Headers -> HTML -> Crawl` updates.
-3. **3-Sample Timings & Size Accounting:** Uses Node `http`/`https` with `process.hrtime.bigint()` across 3 fresh socket samples to measure cold DNS/TCP/TLS (sample 1) and median/min/max TTFB and total response time, compressed vs decoded payload bytes (`2 MB` body cap, `10s` per-request timeout), plus an isolated port 80 HTTP-to-HTTPS redirect probe.
-4. **TLS Socket Inspection:** Calls `socket.getPeerCertificate(true)`, `tls.checkServerIdentity()`, and `socket.getProtocol()`, checking expiry thresholds (`expired` / hostname mismatch => `ISSUE`, `<14d` => `WARNING`, `<30d` => `INFO`) and flagging protocols below TLS 1.2.
-5. **Strict Security Header Validation & Raw Evidence:** Captures verbatim `res.rawHeaders` alongside normalized `res.headers` across Required (`HSTS`, `X-Content-Type-Options`, `Clickjacking`), Recommended (`CSP` & `CSP-Report-Only`, `Referrer-Policy`, `Permissions-Policy`), and Advanced (`COOP`, `COEP`, `CORP`) tiers.
-6. **HTML, SPA & Internal Link Crawl:** Parses HTML via `cheerio` (`doctype`, `lang`, `title`, `meta description`, `viewport`, `canonical`, `img alt` attribute check, active/media mixed content), detects client-side SPA shells (optional `ENABLE_RENDERED_CHECKS=true` Playwright capture), and crawls up to 25 same-origin links with HEAD/GET fallback while listing hash routes (`#/about`) separately.
-7. **Self-Validation (`validateReport`):** Verifies bucket sums (`summary.total === checks.length`), prevents `MISSING` + `PASS`, re-evaluates `PASS` checks cleanly, enforces header-table/checklist status parity, verifies `dns + tcp + tls <= ttfb <= total`, and verifies TLS `daysLeft` / `validFrom < validTo` before saving or sending.
+- **How Code0 was used:** The `frigga.code0` VS Code extension was used for code completion, debugging, and documentation generation throughout the development process.
+- **3–5 development activities:**
+  1. Code completion for Express routes and Mongoose schemas
+  2. Debugging Socket.IO real-time update issues
+  3. Generating API documentation templates
+  4. Writing test cases for incident creation workflow
+  5. Optimizing database query performance
+- **AI suggestions:** Code0 suggested relevant Mongoose query patterns, Socket.IO event handling, and error response structures
+- **Independent verification:** Manual testing of API endpoints, browser-based UI testing, and MongoDB data validation
+- **Final outcomes:** Complete MERN stack application with monitoring, telemetry, and incident management features
 
-### Check Status Definitions
-| Status | Meaning |
-| --- | --- |
-| `PASS` | Check ran cleanly and observed value satisfied the expected rule. |
-| `ISSUE` | Required check failed or observed value poses a concrete reliability/security gap (missing required headers, broken link, expired/mismatched cert, mixed content). |
-| `WARNING` | Recommended hardening gap (`CSP`, `Referrer-Policy`, `Permissions-Policy`, `CSP-Report-Only` unenforced), near-expiry cert (`< 14 days`), or slow latency. |
-| `INFO` | Informational observation such as advanced optional headers not set (`COOP`/`COEP`/`CORP`), SPA hash routes, or certificate expiring in 14–29 days. |
-| `NOT_APPLICABLE` | Check does not apply to this page (e.g. image alt-text when `0` images exist, HSTS on plain HTTP, HTML checks on JSON/binary). |
-| `NOT_VERIFIED` | Check could not complete due to DNS failure, timeout, unreachable host, or decompression error — never falsely reported as healthy or failing. |
+---
 
-### Overall Verdicts
-- **Looks healthy:** Zero issues, zero warnings, and zero unverified checks.
-- **Needs attention:** All checks completed, and at least one `ISSUE` or `WARNING` was detected.
-- **Partially verified:** One or more checks returned `NOT_VERIFIED` (shown even if all completed checks passed).
+## 13. Known Limitations
 
-### Known Limits
-- **Single-Point Public Scan:** Results come from one backend location and one point in time.
-- **CDN / Header Variance:** Response headers, caching, and latency can differ by region, CDN edge node, or `User-Agent`.
-- **No Private Backend Visibility:** The public checker inspects only publicly reachable HTTP/TLS responses and cannot read private server logs or internal routes.
+- **Current limitations:** See `docs/08_Known_Limitations.md` for complete scope and operational boundaries
+- **Future improvements:** Enhanced private backend visibility, multi-region scan distribution, advanced SPA rendering checks, and expanded reporting capabilities
+
+---
+
+## 14. Conclusion
+
+- **What was achieved:** DevPulse successfully implements unified URL/API monitoring, website scanning, deep application telemetry, automated incident management, statistical anomaly detection, and operations suite features using the MERN stack.
+- **Technical learning outcomes:** Experience with real-time Socket.IO communication, AES-256-GCM encryption, SSRF defense strategies, scheduled checking with node-cron, MongoDB schema design, and full-stack MERN development workflows.
+
+---
